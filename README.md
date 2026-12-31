@@ -209,7 +209,11 @@ sequenceDiagram
 <!-- CONTACT -->
 ## Contact
 
-Belarmino Sacate - [LinkedIn Profile](https://www.linkedin.com/in/belarmino-sacate-1b830037b/) - [GitHub Profile](https://github.com/belarminooO)
+Belarmino Sacate
+
+<img src="https://skillicons.dev/icons?i=linkedin" width="20" alt="LinkedIn"/> [LinkedIn Profile](https://www.linkedin.com/in/belarmino-sacate-1b830037b/)
+
+<img src="https://skillicons.dev/icons?i=gmail" width="20" alt="Email"/> [belarmino.s.bs@gmail.com](mailto:belarmino.s.bs@gmail.com)
 
 Project Link: [https://github.com/belarminooO/wastewatch](https://github.com/belarminooO/wastewatch)
 
