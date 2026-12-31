@@ -63,9 +63,6 @@ The project was developed from scratch in **2026** for the *Mobile Application D
   </table>
 </div>
 
-> [!NOTE]
-> The interface and the technical documents in `WasteWatch/docs` are in Portuguese.
-
 ### Built With
 
 * ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
@@ -186,9 +183,6 @@ sequenceDiagram
    cd WasteWatch
    ./gradlew testDebugUnitTest
    ```
-
-> [!NOTE]
-> The code was revised after the course: expiry dates, household synchronisation, barcode validation, invitation codes and unit tests.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
