@@ -10,9 +10,9 @@
     <a href="#about-the-project"><strong>Explore the Documentation »</strong></a>
     <br />
     <br />
-    <a href="https://github.com/belarminooO/dam-proj-final/issues">Report Bug</a>
+    <a href="https://github.com/belarminooO/wastewatch/issues">Report Bug</a>
     ·
-    <a href="https://github.com/belarminooO/dam-proj-final/issues">Request Feature</a>
+    <a href="https://github.com/belarminooO/wastewatch/issues">Request Feature</a>
   </p>
 </div>
 
@@ -159,8 +159,8 @@ The application follows the MVVM pattern, with dependencies provided by Hilt.
 
 1. Clone the repository
    ```bash
-   git clone https://github.com/belarminooO/dam-proj-final.git
-   cd dam-proj-final
+   git clone https://github.com/belarminooO/wastewatch.git
+   cd wastewatch
    ```
 2. Open the `WasteWatch` folder in Android Studio.
 3. To use your own Firebase project, replace `WasteWatch/app/google-services.json`.
@@ -191,7 +191,7 @@ The application follows the MVVM pattern, with dependencies provided by Hilt.
 
 Belarmino Sacate - [LinkedIn Profile](https://www.linkedin.com/in/belarmino-sacate-1b830037b/) - [GitHub Profile](https://github.com/belarminooO)
 
-Project Link: [https://github.com/belarminooO/dam-proj-final](https://github.com/belarminooO/dam-proj-final)
+Project Link: [https://github.com/belarminooO/wastewatch](https://github.com/belarminooO/wastewatch)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
