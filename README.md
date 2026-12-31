@@ -47,6 +47,12 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
+**WasteWatch** is an Android application that helps families to waste less food. It knows what is in the fridge and in the cupboards, warns the family before a product expires and suggests what to cook with it.
+
+Many products are thrown away because nobody remembers them. WasteWatch solves this with little effort for the user: a barcode is enough to add a product, the expiry dates have colours that are easy to understand, and the notifications arrive even when the application is closed. When something must be used soon, **Gemini** creates recipes that give priority to it.
+
+The project was developed from scratch in **2026** for the *Mobile Application Development (Desenvolvimento de Aplicações Móveis)* course at **[ISEL (Instituto Superior de Engenharia de Lisboa)](https://www.isel.pt/)**. It is written in Kotlin with Jetpack Compose and follows the MVVM pattern. The inventory works on the device with Room, and Firebase shares it between the members of a household.
+
 <div align="center">
   <table>
     <tr>
@@ -57,16 +63,8 @@
   </table>
 </div>
 
-This repository contains **WasteWatch**, an academic project developed from scratch in **2026** for the *Mobile Application Development (Desenvolvimento de Aplicações Móveis)* course at **[ISEL (Instituto Superior de Engenharia de Lisboa)](https://www.isel.pt/)**.
-
-The primary goal of this project is to reduce food waste: the application follows expiry dates, sends reminders and suggests recipes with the food that must be used first.
-
 > [!NOTE]
 > The interface and the technical documents in `WasteWatch/docs` are in Portuguese.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
----
 
 ### Built With
 
@@ -91,15 +89,15 @@ The primary goal of this project is to reduce food waste: the application follow
 
 **Recipes with AI:** Gemini suggests recipes and gives priority to the products that expire first.
 
-**Shared Households:** families and groups join with a six-character invitation code.
+**Shared Households:** families and groups join with a six-character invitation code, and everyone sees the same inventory.
 
 **Meal Planner and Shopping List:** plan meals and keep track of what is missing.
 
 <div align="center">
   <table>
     <tr>
-      <td align="center"><img src="preview/login.png" alt="Login" width="240"><br><em>Login</em></td>
-      <td align="center"><img src="preview/shopping.png" alt="Shopping list" width="240"><br><em>Shopping list</em></td>
+      <td align="center"><img src="preview/login.png" alt="Login" width="280"><br><em>Login</em></td>
+      <td align="center"><img src="preview/shopping.png" alt="Shopping list" width="280"><br><em>Shopping list</em></td>
     </tr>
   </table>
 </div>
@@ -119,6 +117,28 @@ The primary goal of this project is to reduce food waste: the application follow
 
 The application follows the MVVM pattern, with dependencies provided by Hilt.
 
+### From the Barcode to the Recipe
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant A as WasteWatch
+    participant O as Open Food Facts
+    participant R as Room and Firebase
+    participant W as WorkManager
+    participant G as Gemini
+    U->>A: Scan a barcode
+    A->>O: Search the product
+    O-->>A: Name, brand and picture
+    U->>A: Confirm the expiry date
+    A->>R: Save in the household inventory
+    W->>R: Check the dates in the background
+    W-->>U: Notification before it expires
+    U->>A: Ask for recipes
+    A->>G: Products that expire first
+    G-->>A: Suggested recipes
+```
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
@@ -130,6 +150,8 @@ The application follows the MVVM pattern, with dependencies provided by Hilt.
 * **Background work:** WorkManager runs the checks even when the application is closed.
 * **Structured AI answers:** a generated recipe must be validated before it is shown.
 * **Dates are days, not milliseconds:** a product that expires today is still good until midnight, in the time zone of the user.
+* **Declarative interfaces:** with Compose, the screen is a function of the state, so the view models must expose a state that is easy to read.
+* **Merge with care:** when two members change the inventory, the application must join both versions without losing products.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
