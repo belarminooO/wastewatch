@@ -28,6 +28,12 @@
       </ul>
     </li>
     <li><a href="#architecture">Architecture</a></li>
+    <li>
+      <a href="#how-it-works">How It Works</a>
+      <ul>
+        <li><a href="#from-the-barcode-to-the-recipe">From the Barcode to the Recipe</a></li>
+      </ul>
+    </li>
     <li><a href="#lessons-learned">Lessons Learned</a></li>
     <li>
       <a href="#getting-started">Getting Started</a>
@@ -113,6 +119,13 @@ The project was developed from scratch in **2026** for the *Mobile Application D
 </div>
 
 The application follows the MVVM pattern, with dependencies provided by Hilt.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+<!-- HOW IT WORKS -->
+## How It Works
 
 ### From the Barcode to the Recipe
 
