@@ -3,7 +3,7 @@ package dam_a52057.wastewatch.data.remote
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.ai.client.generativeai.type.content
 import com.google.ai.client.generativeai.type.generationConfig
-import com.google.gson.Gson
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 import dam_a52057.wastewatch.BuildConfig
@@ -22,7 +22,6 @@ class GeminiService @Inject constructor() {
         }
     )
 
-    private val gson = Gson()
 
     suspend fun getRecipesForIngredients(ingredients: List<String>): List<RecipeAi> {
         val prompt = """
@@ -30,6 +29,7 @@ class GeminiService @Inject constructor() {
             Tenho os seguintes ingredientes disponíveis: ${ingredients.joinToString(", ")}.
             Sugere 3 receitas deliciosas que utilizem estes ingredientes. 
             Prioriza o uso de todos ou da maioria dos ingredientes listados.
+            Os ingredientes estão por ordem de validade: usa primeiro os do início da lista, que expiram mais cedo.
             Podes também incluir ingredientes básicos de despensa indispensáveis (ex: azeite, sal, água, alho, pimenta, açúcar, farinha) mesmo que não estejam listados.
             
             IMPORTANTE para a lista de "ingredients":
@@ -63,9 +63,9 @@ class GeminiService @Inject constructor() {
                     text(prompt)
                 }
             )
-            val json = response.text ?: return emptyList()
-            val recipeResponse = gson.fromJson(json, RecipeAiResponse::class.java)
-            recipeResponse.recipes
+            RecipeParser.parse(response.text)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()
@@ -84,6 +84,7 @@ class GeminiService @Inject constructor() {
             Tenho os seguintes ingredientes disponíveis em stock: ${ingredients.joinToString(", ")}.
             Sugere exatamente 3 opções de receitas deliciosas adequadas especificamente para a refeição **$mealTypeDesc**.
             Prioriza o uso de todos ou da maioria dos ingredientes listados para reduzir o desperdício alimentar.
+            Os ingredientes estão por ordem de validade: usa primeiro os do início da lista, que expiram mais cedo.
             Podes também incluir ingredientes básicos de despensa indispensáveis (ex: azeite, sal, água, alho, pimenta, açúcar, farinha) mesmo que não estejam listados no stock.
             
             IMPORTANTE para a lista de "ingredients":
@@ -117,9 +118,9 @@ class GeminiService @Inject constructor() {
                     text(prompt)
                 }
             )
-            val json = response.text ?: return emptyList()
-            val recipeResponse = gson.fromJson(json, RecipeAiResponse::class.java)
-            recipeResponse.recipes
+            RecipeParser.parse(response.text)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()

@@ -1,5 +1,6 @@
 package dam_a52057.wastewatch.data.remote
 
+import com.google.gson.JsonParseException
 import java.io.IOException
 import retrofit2.HttpException
 import javax.inject.Inject
@@ -19,6 +20,8 @@ class ProductRemoteDataSource @Inject constructor(
             Result.failure(Exception("Sem ligação à internet"))
         } catch (e: HttpException) {
             Result.failure(Exception("Erro de servidor: ${e.code()}"))
+        } catch (e: JsonParseException) {
+            Result.failure(Exception("Resposta inválida do servidor"))
         }
     }
 }

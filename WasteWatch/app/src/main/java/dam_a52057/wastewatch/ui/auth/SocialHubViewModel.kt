@@ -6,6 +6,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dam_a52057.wastewatch.data.model.User
 import dam_a52057.wastewatch.data.model.PartyGroup
 import dam_a52057.wastewatch.data.repository.AuthRepository
+import dam_a52057.wastewatch.data.repository.InventoryRepository
+import dam_a52057.wastewatch.data.repository.MealPlanRepository
+import dam_a52057.wastewatch.data.repository.ShoppingRepository
 import dam_a52057.wastewatch.data.repository.SocialRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +31,10 @@ data class SocialHubUiState(
 @HiltViewModel
 class SocialHubViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    private val socialRepository: SocialRepository
+    private val socialRepository: SocialRepository,
+    private val inventoryRepository: InventoryRepository,
+    private val shoppingRepository: ShoppingRepository,
+    private val mealPlanRepository: MealPlanRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SocialHubUiState())
@@ -36,6 +42,18 @@ class SocialHubViewModel @Inject constructor(
 
     init {
         loadUserData()
+    }
+
+    // Depois de entrar numa casa, os dados sao partilhados sem reiniciar a aplicacao
+    private fun iniciarSincronizacao() {
+        inventoryRepository.startSync()
+        shoppingRepository.startSync()
+    }
+
+    private fun pararSincronizacao() {
+        inventoryRepository.stopSync()
+        shoppingRepository.stopSync()
+        mealPlanRepository.stopSync()
     }
 
     private fun loadUserData() {
@@ -115,6 +133,7 @@ class SocialHubViewModel @Inject constructor(
             val result = socialRepository.createHousehold(name, userId)
             result.onSuccess { code ->
                 _uiState.value = _uiState.value.copy(inviteCode = code, isLoading = false)
+                iniciarSincronizacao()
                 loadUserData()
             }.onFailure {
                 _uiState.value = _uiState.value.copy(error = it.message, isLoading = false)
@@ -128,6 +147,7 @@ class SocialHubViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true)
             val result = socialRepository.joinHousehold(code, userId)
             result.onSuccess {
+                iniciarSincronizacao()
                 _uiState.value = _uiState.value.copy(isLoading = false, error = null)
                 loadUserData()
             }.onFailure {
@@ -143,6 +163,7 @@ class SocialHubViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true)
             val result = socialRepository.deleteHousehold(householdId)
             result.onSuccess {
+                pararSincronizacao()
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     householdMembers = emptyList(),
@@ -177,6 +198,7 @@ class SocialHubViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true)
             val result = socialRepository.leaveHousehold(householdId, user.uid)
             result.onSuccess {
+                pararSincronizacao()
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     householdMembers = emptyList(),
@@ -263,7 +285,10 @@ class SocialHubViewModel @Inject constructor(
     }
 
     fun logout() {
-        authRepository.logout()
-        _uiState.value = _uiState.value.copy(isLoggedOut = true)
+        viewModelScope.launch {
+            pararSincronizacao()
+            authRepository.logout()
+            _uiState.value = _uiState.value.copy(isLoggedOut = true)
+        }
     }
 }

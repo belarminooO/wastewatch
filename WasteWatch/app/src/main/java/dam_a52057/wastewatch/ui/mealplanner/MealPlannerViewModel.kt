@@ -14,6 +14,7 @@ import dam_a52057.wastewatch.data.remote.RecipeAi
 import dam_a52057.wastewatch.data.repository.ShoppingRepository
 import dam_a52057.wastewatch.data.local.entity.ShoppingItemEntity
 import dam_a52057.wastewatch.data.local.entity.InventoryItemWithProduct
+import dam_a52057.wastewatch.util.Ingredientes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -247,9 +248,7 @@ class MealPlannerViewModel @Inject constructor(
                 
                 ingredientsList.forEach { ingredientName ->
                     val matchingItem = activeItems.find { 
-                        it.product.name.equals(ingredientName, ignoreCase = true) ||
-                        ingredientName.contains(it.product.name, ignoreCase = true) ||
-                        it.product.name.contains(ingredientName, ignoreCase = true)
+                        Ingredientes.corresponde(ingredientName, it.product.name)
                     }
                     if (matchingItem != null) {
                         inventoryRepository.consumeItem(matchingItem.item)
@@ -384,6 +383,8 @@ class MealPlannerViewModel @Inject constructor(
                         .await()
                     
                     snapshot.forEach { doc ->
+                        // Os produtos ja consumidos nao contam
+                        if (doc.getBoolean("isConsumed") == true) return@forEach
                         val name = doc.getString("productName")
                         if (name != null) allIngredients.add(name)
                     }

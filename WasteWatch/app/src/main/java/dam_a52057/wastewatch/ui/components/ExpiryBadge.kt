@@ -9,13 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import java.util.concurrent.TimeUnit
+import dam_a52057.wastewatch.util.Validade
 
 @Composable
 fun ExpiryBadge(expiryDate: Long) {
-    val now = System.currentTimeMillis()
-    val diffMillis = expiryDate - now
-    val daysRemaining = TimeUnit.MILLISECONDS.toDays(diffMillis)
+    val daysRemaining = Validade.diasRestantes(expiryDate)
 
     val (label, color) = when {
         daysRemaining < 0  -> "Expirou há ${-daysRemaining} dia(s)" to Color(0xFFB71C1C)

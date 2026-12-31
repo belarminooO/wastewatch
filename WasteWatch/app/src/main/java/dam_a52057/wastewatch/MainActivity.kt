@@ -1,6 +1,9 @@
 package dam_a52057.wastewatch
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -45,12 +48,21 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var authRepository: AuthRepository
 
+    // A partir do Android 13 as notificacoes precisam de autorizacao
+    private val pedirNotificacoes =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { autorizado ->
+            if (autorizado) ExpiryNotificationWorker.checkNow(this)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         
         // Iniciar notificações em background
         ExpiryNotificationWorker.schedule(this)
+        if (savedInstanceState == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pedirNotificacoes.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
 
         setContent {
             WasteWatchTheme {

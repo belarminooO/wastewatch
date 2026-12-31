@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,7 +24,7 @@ class ShoppingRepository @Inject constructor(
     private val db = FirebaseFirestore.getInstance()
     private var syncListener: ListenerRegistration? = null
     private val repositoryScope = CoroutineScope(Dispatchers.IO)
-    private val beingProcessedRemoteIds = mutableSetOf<String>()
+    private val beingProcessedRemoteIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     fun getAllItems(): Flow<List<ShoppingItemEntity>> =
         shoppingItemDao.getAllItems()
@@ -139,8 +140,11 @@ class ShoppingRepository @Inject constructor(
             
             if (item.remoteId != null) {
                 beingProcessedRemoteIds.add(item.remoteId)
-                collection.document(item.remoteId).set(remoteItem).await()
-                beingProcessedRemoteIds.remove(item.remoteId)
+                try {
+                    collection.document(item.remoteId).set(remoteItem).await()
+                } finally {
+                    beingProcessedRemoteIds.remove(item.remoteId)
+                }
             } else {
                 val docRef = collection.add(remoteItem).await()
                 beingProcessedRemoteIds.add(docRef.id)

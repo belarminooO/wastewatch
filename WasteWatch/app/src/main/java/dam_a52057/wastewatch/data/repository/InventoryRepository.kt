@@ -14,10 +14,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,15 +23,15 @@ import javax.inject.Singleton
 class InventoryRepository @Inject constructor(
     private val inventoryItemDao: InventoryItemDao,
     private val productDao: ProductDao,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val inventoryMerger: InventoryMerger
 ) {
     private val db = FirebaseFirestore.getInstance()
     private var syncListener: ListenerRegistration? = null
     private val repositoryScope = CoroutineScope(Dispatchers.IO)
-    private val syncMutex = Mutex()
     
     // Cache para evitar processar itens que nós próprios acabámos de enviar
-    private val beingProcessedRemoteIds = mutableSetOf<String>()
+    private val beingProcessedRemoteIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     fun getAllActiveItems(): Flow<List<InventoryItemEntity>> =
         inventoryItemDao.getAllActiveItems()
@@ -119,7 +117,7 @@ class InventoryRepository @Inject constructor(
                                     when (change.type) {
                                         com.google.firebase.firestore.DocumentChange.Type.ADDED,
                                         com.google.firebase.firestore.DocumentChange.Type.MODIFIED -> {
-                                            handleRemoteChange(remoteItem, householdId)
+                                            inventoryMerger.merge(remoteItem, householdId)
                                         }
                                         com.google.firebase.firestore.DocumentChange.Type.REMOVED -> {
                                             inventoryItemDao.deleteByRemoteId(remoteItem.id)
@@ -158,8 +156,11 @@ class InventoryRepository @Inject constructor(
             
             if (itemWithProduct.item.remoteId != null) {
                 beingProcessedRemoteIds.add(itemWithProduct.item.remoteId)
-                collection.document(itemWithProduct.item.remoteId).set(remoteItem).await()
-                beingProcessedRemoteIds.remove(itemWithProduct.item.remoteId)
+                try {
+                    collection.document(itemWithProduct.item.remoteId).set(remoteItem).await()
+                } finally {
+                    beingProcessedRemoteIds.remove(itemWithProduct.item.remoteId)
+                }
             } else {
                 val docRef = collection.add(remoteItem).await()
                 beingProcessedRemoteIds.add(docRef.id)
@@ -170,62 +171,6 @@ class InventoryRepository @Inject constructor(
             }
         } catch (err: Exception) {
             err.printStackTrace()
-        }
-    }
-
-    private suspend fun handleRemoteChange(remoteItem: RemoteInventoryItem, householdId: String) {
-        syncMutex.withLock {
-            try {
-                var localProduct = productDao.getProductById(remoteItem.productId)
-                if (localProduct == null) {
-                    localProduct = ProductEntity(
-                        id = remoteItem.productId,
-                        name = remoteItem.productName,
-                        brand = remoteItem.productBrand,
-                        barcode = null
-                    )
-                    productDao.insert(localProduct)
-                }
-
-                // 1. Tentar encontrar pelo remoteId
-                var existingItem = inventoryItemDao.getByRemoteId(remoteItem.id)
-                
-                // 2. Se não encontrar, tentar encontrar um item local "órfão" (sem remoteId) que seja idêntico
-                if (existingItem == null) {
-                    val orphanItems = inventoryItemDao.getAllActiveItems().first()
-                    existingItem = orphanItems.find { 
-                        it.remoteId == null && 
-                        it.productId == remoteItem.productId && 
-                        it.expiryDate == remoteItem.expiryDate &&
-                        it.quantity == remoteItem.quantity
-                    }
-                    
-                    // Se encontramos um órfão, vamos "batizá-lo" com o remoteId em vez de criar um novo
-                    if (existingItem != null) {
-                        inventoryItemDao.updateRemoteId(existingItem.id, remoteItem.id, householdId)
-                    }
-                }
-
-                val newItem = InventoryItemEntity(
-                    id = existingItem?.id ?: 0,
-                    productId = remoteItem.productId,
-                    expiryDate = remoteItem.expiryDate,
-                    quantity = remoteItem.quantity,
-                    storageLocation = remoteItem.storageLocation,
-                    isConsumed = remoteItem.isConsumed,
-                    remoteId = remoteItem.id,
-                    householdId = householdId,
-                    lastUpdated = remoteItem.lastUpdated
-                )
-
-                if (existingItem == null) {
-                    inventoryItemDao.insert(newItem)
-                } else if (remoteItem.lastUpdated > existingItem.lastUpdated) {
-                    inventoryItemDao.update(newItem)
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
         }
     }
 

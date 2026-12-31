@@ -140,6 +140,7 @@ The application follows the MVVM pattern, with dependencies provided by Hilt.
 * **Local and remote data:** Room keeps the inventory on the device and Firebase shares it between members.
 * **Background work:** WorkManager runs the checks even when the application is closed.
 * **Structured AI answers:** a generated recipe must be validated before it is shown.
+* **Dates are days, not milliseconds:** a product that expires today is still good until midnight, in the time zone of the user.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -169,6 +170,14 @@ The application follows the MVVM pattern, with dependencies provided by Hilt.
    gemini.api.key=YOUR_KEY
    ```
 5. Sync the project and run the `app` configuration.
+6. Run the unit tests (optional)
+   ```bash
+   cd WasteWatch
+   ./gradlew testDebugUnitTest
+   ```
+
+> [!NOTE]
+> The code was revised after the course: expiry dates, household synchronisation, barcode validation, invitation codes and unit tests.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

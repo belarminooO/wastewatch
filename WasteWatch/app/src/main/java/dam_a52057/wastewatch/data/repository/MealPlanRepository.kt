@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,7 +24,7 @@ class MealPlanRepository @Inject constructor(
     private val groupSyncListeners = mutableMapOf<String, ListenerRegistration>()
     
     private val repositoryScope = CoroutineScope(Dispatchers.IO)
-    private val beingProcessedRemoteIds = mutableSetOf<String>()
+    private val beingProcessedRemoteIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     fun getPersonalMealPlansForWeek(weekStartDate: Long): Flow<List<MealPlanEntity>> =
         mealPlanDao.getPersonalMealPlansForWeek(weekStartDate)
@@ -139,8 +140,11 @@ class MealPlanRepository @Inject constructor(
                 val collection = db.collection("households").document(item.householdId).collection("meal_plans")
                 if (item.remoteId != null) {
                     beingProcessedRemoteIds.add(item.remoteId)
-                    collection.document(item.remoteId).set(remoteItem).await()
-                    beingProcessedRemoteIds.remove(item.remoteId)
+                    try {
+                        collection.document(item.remoteId).set(remoteItem).await()
+                    } finally {
+                        beingProcessedRemoteIds.remove(item.remoteId)
+                    }
                 } else {
                     val docRef = collection.add(remoteItem).await()
                     beingProcessedRemoteIds.add(docRef.id)
@@ -152,8 +156,11 @@ class MealPlanRepository @Inject constructor(
                 val collection = db.collection("groups").document(item.groupId).collection("meal_plans")
                 if (item.remoteId != null) {
                     beingProcessedRemoteIds.add(item.remoteId)
-                    collection.document(item.remoteId).set(remoteItem).await()
-                    beingProcessedRemoteIds.remove(item.remoteId)
+                    try {
+                        collection.document(item.remoteId).set(remoteItem).await()
+                    } finally {
+                        beingProcessedRemoteIds.remove(item.remoteId)
+                    }
                 } else {
                     val docRef = collection.add(remoteItem).await()
                     beingProcessedRemoteIds.add(docRef.id)

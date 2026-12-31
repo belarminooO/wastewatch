@@ -24,7 +24,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
+import dam_a52057.wastewatch.util.Codigos
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
 
@@ -165,6 +165,17 @@ fun CameraPreview(
     val executor = remember { Executors.newSingleThreadExecutor() }
     val barcodeScanner = remember { BarcodeScanning.getClient() }
 
+    // Libertar a camara e o leitor ao sair do ecra
+    DisposableEffect(Unit) {
+        onDispose {
+            ProcessCameraProvider.getInstance(context).let { futuro ->
+                futuro.addListener({ futuro.get().unbindAll() }, ContextCompat.getMainExecutor(context))
+            }
+            barcodeScanner.close()
+            executor.shutdown()
+        }
+    }
+
     AndroidView(
         factory = { ctx ->
             val previewView = PreviewView(ctx)
@@ -187,9 +198,9 @@ fun CameraPreview(
                                 )
                                 barcodeScanner.process(image)
                                     .addOnSuccessListener { barcodes ->
-                                        barcodes.firstOrNull {
-                                            it.valueType == Barcode.TYPE_PRODUCT || it.rawValue != null
-                                        }?.rawValue?.let { onBarcodeDetected(it) }
+                                        barcodes.mapNotNull { it.rawValue }
+                                            .firstOrNull { Codigos.codigoBarrasValido(it) }
+                                            ?.let { onBarcodeDetected(it) }
                                     }
                                     .addOnFailureListener { Log.e("Scanner", "Erro ML Kit", it) }
                                     .addOnCompleteListener { imageProxy.close() }

@@ -1,5 +1,6 @@
 package dam_a52057.wastewatch.ui.mealplanner
 
+import dam_a52057.wastewatch.util.Ingredientes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -371,13 +372,9 @@ fun MealPlannerScreen(
                 selectedItemQuantities.clear()
                 if (recipeIngredients.isNotEmpty()) {
                     uiState.activeInventoryItems.forEach { stockItem ->
+                        // Os ingredientes básicos de despensa não descontam stock
                         val isMatch = recipeIngredients.any { ing ->
-                            // Ignorar ingredientes básicos de despensa na correspondência automática de débito de stock
-                            if (ing.contains("[Básico]", ignoreCase = true)) return@any false
-                            
-                            stockItem.product.name.equals(ing, ignoreCase = true) ||
-                            ing.contains(stockItem.product.name, ignoreCase = true) ||
-                            stockItem.product.name.contains(ing, ignoreCase = true)
+                            Ingredientes.corresponde(ing, stockItem.product.name)
                         }
                         if (isMatch) {
                             selectedItemQuantities[stockItem.item.id] = 1

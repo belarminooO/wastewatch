@@ -7,7 +7,6 @@ import dam_a52057.wastewatch.data.model.User
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -17,7 +16,7 @@ interface AuthRepository {
     suspend fun register(name: String, email: String, password: String): Result<Unit>
     suspend fun getUserData(userId: String): Result<User?>
     suspend fun saveUserDocument(user: User): Result<Unit>
-    fun logout()
+    suspend fun logout()
 }
 
 @Singleton
@@ -26,7 +25,6 @@ class FirebaseAuthRepository @Inject constructor(
 ) : AuthRepository {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
-    private val repositoryScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
 
     override val currentUser: FirebaseUser?
         get() = auth.currentUser
@@ -72,11 +70,11 @@ class FirebaseAuthRepository @Inject constructor(
         }
     }
 
-    override fun logout() {
+    // Apaga primeiro os dados locais, para a proxima conta nao os ver
+    override suspend fun logout() {
+        appDatabase.inventoryItemDao().clearAll()
+        appDatabase.shoppingItemDao().clearAll()
+        appDatabase.mealPlanDao().clearAll()
         auth.signOut()
-        repositoryScope.launch {
-            appDatabase.inventoryItemDao().clearAll()
-            appDatabase.shoppingItemDao().clearAll()
-        }
     }
 }

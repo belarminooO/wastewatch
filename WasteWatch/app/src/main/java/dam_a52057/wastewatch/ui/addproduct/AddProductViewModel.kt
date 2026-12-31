@@ -10,6 +10,8 @@ import dam_a52057.wastewatch.data.repository.InventoryRepository
 import dam_a52057.wastewatch.data.repository.ProductRepository
 import dam_a52057.wastewatch.data.local.dao.CategoryDao
 import dam_a52057.wastewatch.data.remote.ProductRemoteDataSource
+import dam_a52057.wastewatch.util.Codigos
+import dam_a52057.wastewatch.util.Validade
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,8 +65,9 @@ class AddProductViewModel @Inject constructor(
     fun onBarcodeChanged(value: String) { 
         _uiState.value = _uiState.value.copy(barcode = value)
         
-        // Se o código tiver comprimento padrão (8 ou 13), tenta procurar
-        if (value.length == 8 || value.length == 13) {
+        // Se o código for válido, tenta procurar
+        searchJob?.cancel()
+        if (Codigos.codigoBarrasValido(value)) {
             fetchProductDetails(value)
         }
     }
@@ -84,11 +87,12 @@ class AddProductViewModel @Inject constructor(
     }
     fun onQuantityChanged(value: Int) { _uiState.value = _uiState.value.copy(quantity = value) }
     fun onLocationChanged(value: String) { _uiState.value = _uiState.value.copy(storageLocation = value) }
-    fun onExpiryDateChanged(millis: Long) { _uiState.value = _uiState.value.copy(expiryDateMillis = millis) }
+    fun onExpiryDateChanged(millis: Long) { _uiState.value = _uiState.value.copy(expiryDateMillis = Validade.dataEscolhida(millis)) }
     fun onCategoryChanged(id: Int?) { _uiState.value = _uiState.value.copy(selectedCategoryId = id) }
 
     fun prefillFromBarcode(barcode: String) {
-        _uiState.value = _uiState.value.copy(barcode = barcode)
+        // Tambem procura o nome e a marca do produto lido
+        onBarcodeChanged(barcode)
     }
 
     fun saveProduct() {

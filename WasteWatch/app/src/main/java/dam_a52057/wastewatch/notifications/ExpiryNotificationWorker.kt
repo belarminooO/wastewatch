@@ -2,7 +2,9 @@ package dam_a52057.wastewatch.notifications
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -12,13 +14,10 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import dam_a52057.wastewatch.R
+import dam_a52057.wastewatch.MainActivity
 import dam_a52057.wastewatch.data.repository.InventoryRepository
 import kotlinx.coroutines.flow.first
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
+import dam_a52057.wastewatch.util.Validade
 
 @HiltWorker
 class ExpiryNotificationWorker @AssistedInject constructor(
@@ -36,42 +35,32 @@ class ExpiryNotificationWorker @AssistedInject constructor(
         createNotificationChannel()
 
         val itemsWithProduct = inventoryRepository.getAllActiveItemsWithProduct().first()
-        val now = Instant.now()
-        val today = LocalDate.now()
-        val zoneId = ZoneId.systemDefault()
-
-        val urgentItems = itemsWithProduct.filter { 
-            val expiryInstant = Instant.ofEpochMilli(it.item.expiryDate)
-            val expiryDate = expiryInstant.atZone(zoneId).toLocalDate()
-            val daysBetween = ChronoUnit.DAYS.between(today, expiryDate)
-            
-            daysBetween <= 2
-        }
+        val urgentItems = itemsWithProduct.filter { Validade.diasRestantes(it.item.expiryDate) <= 2 }
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        var notificationId = 1
+
+        // Tocar na notificacao abre a aplicacao
+        val abrirApp = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE
+        )
 
         for (itemInfo in urgentItems) {
-            val expiryInstant = Instant.ofEpochMilli(itemInfo.item.expiryDate)
-            val expiryDate = expiryInstant.atZone(zoneId).toLocalDate()
-            val daysRemaining = ChronoUnit.DAYS.between(today, expiryDate)
-            
-            val message = when {
-                daysRemaining < 0 -> "${itemInfo.product.name} expirou há ${-daysRemaining} dia(s)!"
-                daysRemaining == 0L -> "${itemInfo.product.name} expira hoje!"
-                daysRemaining == 1L -> "${itemInfo.product.name} expira amanhã!"
-                else -> "${itemInfo.product.name} expira em $daysRemaining dias!"
-            }
+            val dias = Validade.diasRestantes(itemInfo.item.expiryDate)
+            val message = Validade.mensagem(itemInfo.product.name, dias)
 
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert) // Fallback icon
                 .setContentTitle("Alerta de Validade")
                 .setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(abrirApp)
                 .setAutoCancel(true)
                 .build()
 
-            notificationManager.notify(notificationId++, notification)
+            notificationManager.notify(itemInfo.item.id, notification)
         }
 
         return Result.success()
@@ -93,6 +82,16 @@ class ExpiryNotificationWorker @AssistedInject constructor(
 
     companion object {
         const val CHANNEL_ID = "EXPIRY_ALERTS"
+
+        // Verifica logo, sem esperar pelo proximo dia
+        fun checkNow(context: Context) {
+            val workRequest = androidx.work.OneTimeWorkRequestBuilder<ExpiryNotificationWorker>().build()
+            androidx.work.WorkManager.getInstance(context).enqueueUniqueWork(
+                "ExpiryAlertsNow",
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                workRequest
+            )
+        }
 
         fun schedule(context: Context) {
             val workRequest = androidx.work.PeriodicWorkRequestBuilder<ExpiryNotificationWorker>(

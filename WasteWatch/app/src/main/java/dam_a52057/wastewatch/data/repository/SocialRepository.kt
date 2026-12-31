@@ -1,8 +1,10 @@
 package dam_a52057.wastewatch.data.repository
 
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import dam_a52057.wastewatch.data.model.User
 import dam_a52057.wastewatch.data.model.PartyGroup
+import dam_a52057.wastewatch.util.Codigos
 import kotlinx.coroutines.tasks.await
 import java.util.*
 import javax.inject.Inject
@@ -37,7 +39,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
 
     override suspend fun createHousehold(name: String, userId: String): Result<String> {
         return try {
-            val inviteCode = UUID.randomUUID().toString().substring(0, 6).uppercase()
+            val inviteCode = Codigos.novoConvite()
             val household = hashMapOf(
                 "name" to name,
                 "inviteCode" to inviteCode,
@@ -58,7 +60,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
     override suspend fun joinHousehold(inviteCode: String, userId: String): Result<Unit> {
         return try {
             val snapshot = db.collection("households")
-                .whereEqualTo("inviteCode", inviteCode)
+                .whereEqualTo("inviteCode", Codigos.limparConvite(inviteCode))
                 .get()
                 .await()
             
@@ -69,7 +71,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
             
             if (!members.contains(userId)) {
                 db.collection("households").document(doc.id)
-                    .update("members", members + userId).await()
+                    .update("members", FieldValue.arrayUnion(userId)).await()
             }
             
             db.collection("users").document(userId).update("householdId", doc.id).await()
@@ -136,7 +138,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
             
             if (members.contains(memberId)) {
                 db.collection("households").document(householdId)
-                    .update("members", members - memberId).await()
+                    .update("members", FieldValue.arrayRemove(memberId)).await()
             }
             
             db.collection("users").document(memberId).update("householdId", null).await()
@@ -153,7 +155,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
             
             if (members.contains(userId)) {
                 db.collection("households").document(householdId)
-                    .update("members", members - userId).await()
+                    .update("members", FieldValue.arrayRemove(userId)).await()
             }
             
             db.collection("users").document(userId).update("householdId", null).await()
@@ -166,7 +168,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
     // Novas para Passo 25 (Grupos de Festa)
     override suspend fun createPartyGroup(name: String, userId: String): Result<String> {
         return try {
-            val inviteCode = UUID.randomUUID().toString().substring(0, 6).uppercase()
+            val inviteCode = Codigos.novoConvite()
             val groupId = UUID.randomUUID().toString()
             val partyGroup = PartyGroup(
                 id = groupId,
@@ -183,7 +185,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
             val currentGroupIds = currentUser?.groupIds ?: emptyList()
             
             if (!currentGroupIds.contains(groupId)) {
-                db.collection("users").document(userId).update("groupIds", currentGroupIds + groupId).await()
+                db.collection("users").document(userId).update("groupIds", FieldValue.arrayUnion(groupId)).await()
             }
             
             Result.success(inviteCode)
@@ -195,7 +197,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
     override suspend fun joinPartyGroup(inviteCode: String, userId: String): Result<Unit> {
         return try {
             val snapshot = db.collection("groups")
-                .whereEqualTo("inviteCode", inviteCode)
+                .whereEqualTo("inviteCode", Codigos.limparConvite(inviteCode))
                 .get()
                 .await()
             
@@ -208,7 +210,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
             val members = group.members
             if (!members.contains(userId)) {
                 db.collection("groups").document(groupId)
-                    .update("members", members + userId).await()
+                    .update("members", FieldValue.arrayUnion(userId)).await()
             }
             
             val userDoc = db.collection("users").document(userId).get().await()
@@ -216,7 +218,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
             val currentGroupIds = currentUser?.groupIds ?: emptyList()
             
             if (!currentGroupIds.contains(groupId)) {
-                db.collection("users").document(userId).update("groupIds", currentGroupIds + groupId).await()
+                db.collection("users").document(userId).update("groupIds", FieldValue.arrayUnion(groupId)).await()
             }
             
             Result.success(Unit)
@@ -264,7 +266,7 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
                 val userDoc = db.collection("users").document(memberId).get().await()
                 val user = userDoc.toObject(User::class.java)
                 val currentGroupIds = user?.groupIds ?: emptyList()
-                db.collection("users").document(memberId).update("groupIds", currentGroupIds - groupId).await()
+                db.collection("users").document(memberId).update("groupIds", FieldValue.arrayRemove(groupId)).await()
             }
             
             // 2. Apagar o grupo
@@ -283,13 +285,13 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
             
             if (members.contains(memberId)) {
                 db.collection("groups").document(groupId)
-                    .update("members", members - memberId).await()
+                    .update("members", FieldValue.arrayRemove(memberId)).await()
             }
             
             val userDoc = db.collection("users").document(memberId).get().await()
             val user = userDoc.toObject(User::class.java)
             val currentGroupIds = user?.groupIds ?: emptyList()
-            db.collection("users").document(memberId).update("groupIds", currentGroupIds - groupId).await()
+            db.collection("users").document(memberId).update("groupIds", FieldValue.arrayRemove(groupId)).await()
             
             Result.success(Unit)
         } catch (e: Exception) {
@@ -305,13 +307,13 @@ class FirestoreSocialRepository @Inject constructor() : SocialRepository {
             
             if (members.contains(userId)) {
                 db.collection("groups").document(groupId)
-                    .update("members", members - userId).await()
+                    .update("members", FieldValue.arrayRemove(userId)).await()
             }
             
             val userDoc = db.collection("users").document(userId).get().await()
             val user = userDoc.toObject(User::class.java)
             val currentGroupIds = user?.groupIds ?: emptyList()
-            db.collection("users").document(userId).update("groupIds", currentGroupIds - groupId).await()
+            db.collection("users").document(userId).update("groupIds", FieldValue.arrayRemove(groupId)).await()
             
             Result.success(Unit)
         } catch (e: Exception) {

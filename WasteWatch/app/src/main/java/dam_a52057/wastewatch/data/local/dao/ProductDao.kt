@@ -25,6 +25,9 @@ interface ProductDao {
     @Query("SELECT * FROM products WHERE barcode = :barcode LIMIT 1")
     suspend fun getProductByBarcode(barcode: String): ProductEntity?
 
+    @Query("SELECT * FROM products WHERE name = :name AND IFNULL(brand, '') = :brand LIMIT 1")
+    suspend fun getProductByNameAndBrand(name: String, brand: String): ProductEntity?
+
     @Query("DELETE FROM products WHERE id = :id")
     suspend fun deleteById(id: Int)
 }

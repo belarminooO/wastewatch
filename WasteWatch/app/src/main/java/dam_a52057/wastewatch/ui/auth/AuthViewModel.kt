@@ -26,11 +26,11 @@ class AuthViewModel @Inject constructor(
     fun login(email: String, password: String) {
         viewModelScope.launch {
             _uiState.value = AuthUiState(isLoading = true)
-            val result = authRepository.login(email, password)
+            val result = authRepository.login(email.trim(), password)
             if (result.isSuccess) {
                 _uiState.value = AuthUiState(isSuccess = true)
             } else {
-                _uiState.value = AuthUiState(error = result.exceptionOrNull()?.message)
+                _uiState.value = AuthUiState(error = mensagemDeErro(result.exceptionOrNull()))
             }
         }
     }
@@ -38,11 +38,11 @@ class AuthViewModel @Inject constructor(
     fun register(name: String, email: String, password: String) {
         viewModelScope.launch {
             _uiState.value = AuthUiState(isLoading = true)
-            val result = authRepository.register(name, email, password)
+            val result = authRepository.register(name.trim(), email.trim(), password)
             if (result.isSuccess) {
                 _uiState.value = AuthUiState(isSuccess = true)
             } else {
-                _uiState.value = AuthUiState(error = result.exceptionOrNull()?.message)
+                _uiState.value = AuthUiState(error = mensagemDeErro(result.exceptionOrNull()))
             }
         }
     }
