@@ -117,17 +117,6 @@ The primary goal of this project is to reduce food waste: the application follow
   <em>Application architecture</em>
 </div>
 
-```mermaid
-flowchart LR
-    UI[Compose screens] --> VM[ViewModels]
-    VM --> R[Repositories]
-    R --> DB[(Room)]
-    R --> FB[(Firebase)]
-    R --> OF[Open Food Facts]
-    VM --> G[Gemini]
-    W[WorkManager] --> DB
-```
-
 The application follows the MVVM pattern, with dependencies provided by Hilt.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
